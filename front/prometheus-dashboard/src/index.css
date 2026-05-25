@@ -1,0 +1,218 @@
+/* ─── СВЕТЛАЯ ТЕМА (По умолчанию) - Небесно-белая палитра ─── */
+:root {
+  --bg:        #f0f8ff;    /* Легкий небесно-голубой фон */
+  --bg2:       #e0f2fe;
+  --bg3:       #ffffff;    /* Чистый белый для внутренних элементов */
+  --panel:     #ffffff;    /* Белые панели */
+  --border:    #bae6fd;    /* Нежные голубые границы */
+  --accent:    #0284c7;    /* Строгий синий акцент */
+  --accent2:   #16a34a;    /* Зеленый статус OK */
+  --warn:      #ea580c;
+  --danger:    #dc2626;
+  --text:      #0c4a6e;    /* Глубокий темно-синий для текста (лучше контраст) */
+  --text-dim:  #64748b;
+  --glow:      none;       /* Убираем свечение для строгости светлой темы */
+  --glow2:     none;
+  --mono:      'Share Tech Mono', monospace;
+  --ui:        'Rajdhani', sans-serif;
+}
+
+/* ─── ТЕМНАЯ ТЕМА (Активируется атрибутом data-theme="dark") ─── */
+[data-theme="dark"] {
+  --bg:        #080c10;    /* Глубокий темный фон */
+  --bg2:       #0d1520;
+  --bg3:       #111d2c;
+  --panel:     #0a1622;
+  --border:    #1a3450;
+  --accent:    #00d4ff;    /* Неоновый синий */
+  --accent2:   #00ff9d;    /* Неоновый зеленый */
+  --warn:      #ffb300;
+  --danger:    #ff3d3d;
+  --text:      #c8e0f0;    /* Светлый текст */
+  --text-dim:  #4a7090;
+  --glow:      0 0 12px rgba(0, 212, 255, 0.4); /* Возвращаем свечение */
+  --glow2:     0 0 12px rgba(0, 255, 157, 0.4);
+}
+
+/* ─── БАЗОВЫЕ НАСТРОЙКИ ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100vh; background: var(--bg); color: var(--text);
+  font-family: var(--ui); overflow: hidden;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0px, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+}
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ─── ШАПКА И СТАТУС-БАР ─── */
+header {
+  flex: 0 0 52px; display: flex; align-items: center; gap: 20px;
+  background: var(--panel); border-bottom: 2px solid var(--accent);
+  padding: 0 20px; position: relative; z-index: 10;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.logo { font-family: var(--mono); font-size: 18px; color: var(--accent); letter-spacing: 4px; text-shadow: var(--glow); }
+.logo span { color: var(--accent2); }
+.status-bar { display: flex; gap: 16px; margin-left: auto; align-items: center; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); transition: 0.3s; box-shadow: 0 0 6px var(--danger); }
+.status-dot.online { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+#status-text { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.clock { font-family: var(--mono); font-size: 13px; color: var(--text-dim); }
+
+.btn-outline {
+  background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+  font-family: var(--mono); font-size: 10px; padding: 4px 8px; cursor: pointer; transition: 0.2s;
+  border-radius: 3px;
+}
+.btn-outline:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ─── СЕТКА И ПАНЕЛИ ─── */
+.dashboard-container { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px; }
+.grid-stack { background: var(--bg); }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 2px;
+  display: flex; flex-direction: column; height: 100%; width: 100%; position: relative;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+.drag-handle { cursor: grab; padding: 8px 12px; background: rgba(0,0,0,0.05); }
+[data-theme="dark"] .drag-handle { background: rgba(0,0,0,0.2); }
+.drag-handle:active { cursor: grabbing; }
+
+.panel-title {
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent);
+  font-family: var(--mono); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+}
+.panel-title::before { content: '▶'; font-size: 8px; }
+.panel-body { padding: 12px; flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+
+/* ─── ХОЛСТЫ И ГРАФИКА (CANVAS) ─── */
+.canvas-wrapper { position: relative; flex: 1; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+canvas.main { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+.canvas-info { position: absolute; bottom: 10px; right: 14px; font-family: var(--mono); font-size: 10px; color: var(--text-dim); pointer-events: none; }
+
+/* ─── СЕТКА ДЛЯ СЕНСОРОВ ─── */
+.sensors-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  align-content: center;
+  justify-items: center;
+}
+.sensor-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 100%; max-width: 90px;
+}
+.sensor-item .sensor-name { font-size: 11px; color: var(--text-dim); margin-bottom: 6px; font-family: var(--mono); letter-spacing: 1px; }
+.sensor-item .sensor-status { width: 100%; text-align: center; font-size: 10px; font-family: var(--mono); letter-spacing: 1px; padding: 4px; border: 1px solid var(--border); background: var(--bg3); transition: background 0.3s ease; }
+
+/* ─── ВНУТРЕННИЕ ЭЛЕМЕНТЫ ПАНЕЛЕЙ ─── */
+.metric { display: flex; flex-direction: column; gap: 2px; }
+.metric-label { font-size: 10px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; font-family: var(--mono); }
+.metric-value { font-size: 28px; font-weight: 700; line-height: 1; color: var(--accent); text-shadow: var(--glow); }
+.metric-value.warn { color: var(--warn); text-shadow: 0 0 12px rgba(255,179,0,0.4); }
+.metric-value.danger { color: var(--danger); text-shadow: 0 0 12px rgba(255,61,61,0.4); }
+.metric-unit { font-size: 12px; color: var(--text-dim); font-family: var(--mono); }
+
+.battery-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.battery-fill { height: 100%; background: var(--accent2); border-radius: 3px; box-shadow: var(--glow2); transition: width 0.3s ease; }
+
+.coords { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.coord-box { background: var(--bg3); border: 1px solid var(--border); padding: 8px; text-align: center; transition: background 0.3s ease; }
+.coord-box .lbl { font-size: 9px; color: var(--text-dim); font-family: var(--mono); letter-spacing: 2px; }
+.coord-box .val { font-size: 18px; font-weight: 700; color: var(--accent2); font-family: var(--mono); }
+
+.module-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.module-name { font-size: 12px; letter-spacing: 1px; color: var(--text); }
+
+/* ─── ПЕРЕКЛЮЧАТЕЛИ (TOGGLES) И ПОЛЗУНКИ ─── */
+.toggle { position: relative; width: 36px; height: 18px; cursor: pointer; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track { position: absolute; inset: 0; background: var(--bg3); border: 1px solid var(--border); border-radius: 9px; transition: 0.2s; }
+.toggle input:checked + .toggle-track { background: rgba(2, 132, 199, 0.15); border-color: var(--accent); }
+[data-theme="dark"] .toggle input:checked + .toggle-track { background: rgba(0,212,255,0.25); }
+.toggle-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-dim); transition: 0.2s; }
+.toggle input:checked ~ .toggle-thumb { left: 20px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+.control-group { display: flex; flex-direction: column; gap: 4px; }
+.control-label { font-size: 10px; color: var(--text-dim); font-family: var(--mono); display: flex; justify-content: space-between; }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 4px; background: var(--border); border-radius: 2px; -webkit-appearance: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 6px var(--accent); }
+
+.sensor-status.ok { color: var(--accent2); border-color: var(--accent2); background: rgba(22, 163, 74, 0.08); }
+.sensor-status.warn { color: var(--warn); border-color: var(--warn); background: rgba(234, 88, 12, 0.08); }
+.sensor-status.error { color: var(--danger); border-color: var(--danger); background: rgba(220, 38, 38, 0.08); }
+
+/* ─── СКРОЛЛБАР ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ─── ИСПРАВЛЕНИЕ КНОПКИ ОЧИСТИТЬ (CLR) И УГОЛКА ─── */
+.react-resizable-handle {
+  position: absolute !important;
+  bottom: 0 !important;
+  right: 0 !important;
+  width: 25px !important;
+  height: 25px !important;
+  z-index: 100 !important; /* Жестко поднимаем поверх графиков */
+  cursor: se-resize !important;
+  background: none !important; /* Убираем стандартную серую иконку */
+}
+
+/* Рисуем свой киберпанк-уголок */
+.react-resizable-handle::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transition: all 0.2s ease;
+}
+
+/* Эффект при наведении мыши */
+.react-resizable-handle:hover::after {
+  border-color: var(--accent2);
+  width: 14px;
+  height: 14px;
+  box-shadow: 2px 2px 8px rgba(22, 163, 74, 0.4);
+}
+[data-theme="dark"] .react-resizable-handle:hover::after {
+  box-shadow: 2px 2px 8px rgba(0, 255, 157, 0.4);
+}
+
+/* --- ИСПРАВЛЕННЫЕ СТИЛИ КНОПКИ ОЧИСТИТЬ --- */
+.btn-clear {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  background: var(--bg3); /* Adaptive background */
+  border: 1px solid var(--border); /* Adaptive border */
+  color: var(--text-dim); /* Adaptive text color */
+  font-size: 10px;
+  font-family: var(--mono);
+  padding: 3px 8px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: 0.2s;
+  z-index: 20; /* Ensure visibility over canvas */
+}
+
+.btn-clear:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}

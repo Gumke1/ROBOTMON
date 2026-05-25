@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROBOT MONITOR - PROMETHEUS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/gridstack@10.1.1/dist/gridstack.min.css" rel="stylesheet"/>
+<link rel="stylesheet" href="/back/static.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">ROBOT<span>MON</span></div>
+    <div id="demo-badge" style="display:none">⚠ DEMO MODE</div>
+    <div class="status-bar">
+      <div class="status-dot" id="status-dot"></div>
+      <div id="status-text">OFFLINE</div>
+      <div class="clock" id="clock">--:--:--</div>
+      <button onclick="resetLayout()" class="btn-outline">СБРОСИТЬ МАКЕТ</button>
+    </div>
+  </header>
+
+  <!-- DASHBOARD AREA -->
+  <div class="dashboard-container">
+    <div class="grid-stack">
+
+      <!-- ТЕЛЕМЕТРИЯ -->
+      <div class="grid-stack-item" gs-x="0" gs-y="0" gs-w="2" gs-h="4" gs-id="telemetry">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Телеметрия</div>
+          <div class="panel-body">
+            <div class="metric"><div class="metric-label">Скорость</div><div class="metric-value" id="m-speed">0.000</div><div class="metric-unit">м/с</div></div>
+            <div class="metric"><div class="metric-label">Наклон</div><div class="metric-value" id="m-tilt">0.00</div><div class="metric-unit">°</div></div>
+            <div class="metric"><div class="metric-label">Курс</div><div class="metric-value" id="m-yaw">0.00</div><div class="metric-unit">°</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- БАТАРЕЯ -->
+      <div class="grid-stack-item" gs-x="0" gs-y="4" gs-w="2" gs-h="3" gs-id="battery">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Аккумулятор</div>
+          <div class="panel-body">
+            <div class="metric"><div class="metric-label">Заряд</div><div class="metric-value" id="m-battery">100.0</div><div class="metric-unit">%</div></div>
+            <div class="battery-bar"><div class="battery-fill" id="battery-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- КООРДИНАТЫ -->
+      <div class="grid-stack-item" gs-x="0" gs-y="7" gs-w="2" gs-h="2" gs-id="coords">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Координаты</div>
+          <div class="panel-body coords">
+            <div class="coord-box"><div class="lbl">X</div><div class="val" id="m-x">0.000</div></div>
+            <div class="coord-box"><div class="lbl">Y</div><div class="val" id="m-y">0.000</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- МОДУЛИ -->
+      <div class="grid-stack-item" gs-x="2" gs-y="0" gs-w="2" gs-h="5" gs-id="modules">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Модули данных</div>
+          <div class="panel-body" style="overflow-y:auto">
+            <div class="module-row"><span class="module-name">Лидар</span><label class="toggle"><input type="checkbox" checked onchange="toggleModule('lidar', this.checked)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="module-row"><span class="module-name">Скорость</span><label class="toggle"><input type="checkbox" checked onchange="toggleModule('speed', this.checked)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="module-row"><span class="module-name">Наклон</span><label class="toggle"><input type="checkbox" checked onchange="toggleModule('tilt', this.checked)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="module-row"><span class="module-name">Батарея</span><label class="toggle"><input type="checkbox" checked onchange="toggleModule('battery', this.checked)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="module-row"><span class="module-name">Позиция</span><label class="toggle"><input type="checkbox" checked onchange="toggleModule('position', this.checked)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- УПРАВЛЕНИЕ -->
+      <div class="grid-stack-item" gs-x="2" gs-y="5" gs-w="2" gs-h="4" gs-id="controls">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Управление</div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px">
+            <div class="control-group"><div class="control-label"><span>Скорость (set1)</span><span id="lv-1">0</span></div><input type="range" min="-1000" max="1000" value="0" oninput="setControl(1,this.value);document.getElementById('lv-1').textContent=this.value"></div>
+            <div class="control-group"><div class="control-label"><span>Поворот (set2)</span><span id="lv-2">0</span></div><input type="range" min="-500" max="500" value="0" oninput="setControl(2,this.value);document.getElementById('lv-2').textContent=this.value"></div>
+            <div class="control-group"><div class="control-label"><span>Set3</span><span id="lv-3">0</span></div><input type="range" min="0" max="1000" value="0" oninput="setControl(3,this.value);document.getElementById('lv-3').textContent=this.value"></div>
+            <div class="control-group"><div class="control-label"><span>Set4</span><span id="lv-4">0</span></div><input type="range" min="0" max="1000" value="0" oninput="setControl(4,this.value);document.getElementById('lv-4').textContent=this.value"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D МОДЕЛЬ -->
+      <div class="grid-stack-item" gs-x="4" gs-y="0" gs-w="4" gs-h="4" gs-id="3d-view">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle" style="position:absolute; top:10px; left:14px; z-index:10; border:none; color:var(--accent); text-shadow:var(--glow); background:transparent;">3D ROBOT VIEW</div>
+          <div class="canvas-wrapper"><canvas id="robot3d-canvas" class="main"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ЛИДАР -->
+      <div class="grid-stack-item" gs-x="4" gs-y="4" gs-w="4" gs-h="5" gs-id="lidar-map">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle" style="position:absolute; top:10px; left:14px; z-index:10; border:none; color:var(--accent); text-shadow:var(--glow); background:transparent;">LIDAR MAP</div>
+          <div class="canvas-wrapper"><canvas id="lidar-canvas" class="main"></canvas></div>
+          <div class="canvas-info" id="lidar-pts" style="z-index:10;">0 pts</div>
+        </div>
+      </div>
+
+      <!-- ТРАЕКТОРИЯ -->
+      <div class="grid-stack-item" gs-x="8" gs-y="0" gs-w="4" gs-h="5" gs-id="trajectory">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle" style="position:absolute; top:10px; left:14px; z-index:10; border:none; color:var(--accent); text-shadow:var(--glow); background:transparent;">TRAJECTORY</div>
+          <div class="canvas-wrapper"><canvas id="map-canvas" class="main"></canvas></div>
+          <button onclick="fetch('/api/reset_trajectory')" class="btn-clear" style="z-index:10;">CLR</button>
+        </div>
+      </div>
+
+      <!-- ГОРИЗОНТ И КОМПАС -->
+      <div class="grid-stack-item" gs-x="8" gs-y="5" gs-w="2" gs-h="4" gs-id="horizon">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Горизонт</div>
+          <div class="panel-body canvas-wrapper">
+            <canvas id="horizon-canvas" class="main"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-stack-item" gs-x="10" gs-y="5" gs-w="2" gs-h="4" gs-id="compass">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Компас</div>
+          <div class="panel-body canvas-wrapper">
+            <canvas id="compass-canvas" class="main"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- СЕНСОРЫ -->
+      <div class="grid-stack-item" gs-x="8" gs-y="9" gs-w="4" gs-h="2" gs-id="sensors">
+        <div class="grid-stack-item-content panel">
+          <div class="panel-title drag-handle">Сенсоры</div>
+          <div class="panel-body" style="padding: 0;">
+            <!-- УМНАЯ СЕТКА СЕНСОРОВ -->
+            <div class="sensors-container">
+              <div class="sensor-item"><div class="sensor-name">LIDAR</div><div class="sensor-status" id="s-lidar">—</div></div>
+              <div class="sensor-item"><div class="sensor-name">IMU</div><div class="sensor-status" id="s-imu">—</div></div>
+              <div class="sensor-item"><div class="sensor-name">WIFI</div><div class="sensor-status" id="s-wifi">—</div></div>
+              <div class="sensor-item"><div class="sensor-name">BATT</div><div class="sensor-status" id="s-batt">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gridstack@10.1.1/dist/gridstack-all.js"></script>
+<script src="/back/static.js"></script>
+</body>
+</html>
